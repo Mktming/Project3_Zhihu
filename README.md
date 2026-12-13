@@ -1,5 +1,7 @@
 # 中美 AI 博弈下，知乎风险暴露因子与交易策略
 
+**[在线阅读完整研究报告](https://mktming.github.io/Project3_Zhihu/)**　[交互估值](https://mktming.github.io/Project3_Zhihu/valuation.html)　[切换回测窗口](https://mktming.github.io/Project3_Zhihu/#backtest)　[检索两份 AI 对话](https://mktming.github.io/Project3_Zhihu/#ai)
+
 [阅读 10 页报告](report/report.pdf) · [完整研究记录与原图](research/README.md) · [模型演示下载](https://github.com/Mktming/Project3_Zhihu/raw/refs/heads/main/valuation.html) · [数据字典](metadata/README.md) · [AI 对话与分工](prompts/README.md)
 
 **知乎投入基金的 15 亿元，三年后需要净收回多少，才足以覆盖持有成本？** 在 13 亿元情景市值、2.36 亿元年现金消耗和 7% 年化机会成本下，临界值为 **7.91 亿元**。按 5.2 亿元净回款估计，三年后可回收 13.22 亿元，折现后约为 10.79 亿元，低于情景市值。按认缴面值全额收回，持有选择发生变化。
