@@ -104,33 +104,73 @@ function update(){
   })
 }
 $('#fees').onchange=$('#entry').onchange=update;update();
-const viewer=$('#viewer'),stage=$('#stage'),image=$('#stage img'),figs=all('.enlarge img');
-let which=0,scale=1;
-function resize(){
-  const fit=Math.min(stage.clientWidth/image.naturalWidth,stage.clientHeight/image.naturalHeight);
-  const w=image.naturalWidth*fit*scale;
-  if(w>0)image.style.width=w+'px';
+const viewer=$('#viewer'),stage=$('#stage'),figs=all('figure.exhibit');
+let which=0, scale=1;
+function resizeReader(){
+  const copy=stage.firstElementChild;
+  if(!copy)return;
+  const pad=innerWidth<=700?12:32;
+  const screen=Math.min(1170,stage.clientWidth-pad);
+  const wide=copy.querySelector('.annual, .paired, .tablewrap table:not(.stack)')!==null;
+  copy.style.width=Math.max(wide?850:0,screen)+'px';
+  copy.style.zoom=String(scale);
+  $('#zoomout').disabled=scale<=.75;
+  $('#zoomin').disabled=scale>=3;
 }
 function show(i){
   which=(i+figs.length)%figs.length;scale=1;
+  const src=figs[which], content=src.cloneNode(true);
+  content.removeAttribute('id');
+  content.querySelector('button').remove();
+  content.querySelector('.slidehint')?.remove();
+  stage.replaceChildren(content);
+  $('#imgname').textContent=src.querySelector('figcaption strong').textContent;
+  $('#counter').textContent=(which+1)+' / '+figs.length;
   if(!viewer.open)viewer.showModal();
-  let src=figs[which];
-  image.alt=src.alt;image.style.width='';image.onload=()=>{resize();stage.scrollTo(0,0)};
-  image.src=src.src;
-  $('#imgname').textContent=src.alt.replace(/　\d+$/,'');$('#counter').textContent=(which+1)+' / '+figs.length;
-  $('#dismiss').focus();
+  resizeReader();stage.scrollTo(0,0);
+  $('#dismiss').focus({preventScroll:true});
 }
 function zoom(factor){
-  let old=scale;scale=Math.max(1,Math.min(6,scale*factor));
-  let x=(stage.scrollLeft+stage.clientWidth/2)/Math.max(image.clientWidth,stage.clientWidth);
-  let y=(stage.scrollTop+stage.clientHeight/2)/Math.max(image.clientHeight,stage.clientHeight);
-  resize();
-  if(old!==scale)stage.scrollTo(x*image.clientWidth-stage.clientWidth/2,y*image.clientHeight-stage.clientHeight/2);
+  const x=(stage.scrollLeft+stage.clientWidth/2)/stage.scrollWidth;
+  const y=(stage.scrollTop+stage.clientHeight/2)/stage.scrollHeight;
+  scale=Math.max(.75,Math.min(3,scale*factor));resizeReader();
+  stage.scrollTo(x*stage.scrollWidth-stage.clientWidth/2,y*stage.scrollHeight-stage.clientHeight/2);
 }
-figs.forEach((f,i)=>f.closest('a').onclick=e=>{if(!e.metaKey&&!e.ctrlKey&&viewer.showModal){e.preventDefault();show(i)}});
-$('#dismiss').onclick=()=>viewer.close();$('#previous').onclick=()=>show(which-1);$('#next').onclick=()=>show(which+1);
-$('#zoomin').onclick=()=>zoom(1.5);$('#zoomout').onclick=()=>zoom(1/1.5);
-stage.onclick=e=>{if(e.target===stage)viewer.close();else zoom(scale>1?1/scale:2)};
-viewer.onkeydown=e=>{if(e.key==='ArrowRight')show(which+1);if(e.key==='ArrowLeft')show(which-1);if(e.key==='+')zoom(1.5);if(e.key==='-')zoom(1/1.5)};
-addEventListener('resize',()=>{if(viewer.open)resize()});
+figs.forEach((f,i)=>f.querySelector('.enlarge').onclick=()=>show(i));
+$('#dismiss').onclick=()=>viewer.close();
+$('#previous').onclick=()=>show(which-1);
+$('#next').onclick=()=>show(which+1);
+$('#zoomin').onclick=()=>zoom(1.25);
+$('#zoomout').onclick=()=>zoom(.8);
+stage.onclick=e=>{if(e.target===stage)viewer.close()};
+viewer.onclose=()=>stage.replaceChildren();
+viewer.onkeydown=e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.target.closest('.tablewrap,.chartwrap')&&e.target.scrollWidth>e.target.clientWidth)return;
+  if(e.key==='ArrowRight')show(which+1);
+  else if(e.key==='ArrowLeft')show(which-1);
+  else if(e.key==='+'||e.key==='=')zoom(1.25);
+  else if(e.key==='-')zoom(.8);
+  else return;
+  e.preventDefault();
+};
+addEventListener('resize',()=>{if(viewer.open)resizeReader()});
+// Show the horizontal-scroll cue only when an exhibit actually overflows.
+function describeWidth(f){
+  let needed=false;
+  for(const region of f.querySelectorAll('.tablewrap,.annual')){
+    const wide=region.scrollWidth>region.clientWidth+2;
+    region.tabIndex=wide?0:-1;
+    needed=needed||wide;
+  }
+  const caption=f.querySelector('figcaption'), old=caption.querySelector('.slidehint');
+  if(!needed){old?.remove();return}
+  if(!old){
+    const help=document.createElement('small');
+    help.className='slidehint';help.textContent='左右滑动查看全部 ↔';
+    caption.append(help);
+  }
+}
+const watchWidth=new ResizeObserver(items=>items.forEach(item=>describeWidth(item.target)));
+figs.forEach(f=>watchWidth.observe(f));
 
