@@ -1,0 +1,1799 @@
+{
+  "project": "中美AI博弈下，知乎风险暴露因子与交易策略",
+  "source_date": "2026-12-13",
+  "scope": [
+    "资料日期为 2026-12-13，沿用项目记录。字典根据包内文件编制，未对网页原件或授权状态另作外部核验。",
+    "知乎案例的政策材料覆盖 2022—2026 年，价格仅含 2026 年 11—12 月。行业 ETF 样本自 2017-12-01 起，属于较早的独立研究，不能据此延长知乎回放区间。",
+    "人民币金额若无另注均以亿元计。美股及 ETF 报价以美元计。收益、费率和冲击均用小数表示，0.01 表示 1%。日期使用 YYYY-MM-DD。",
+    "CSV 以逗号分隔，首行为字段名。读取时可用 utf-8-sig 兼容有无 BOM 的文件。记录数不含表头和空行。哈希按原压缩包各文件解压后的完整字节计算，换行或编码改变也会影响校验值。"
+  ],
+  "definitions": [
+    "按原始配置，拨备后资产为 42.4 − 12.3 − 15 = 15.1 亿元。以 F 表示净回款，B 表示年消耗，t 表示持有年限，r 表示目标年化，最高买入市值为 max(0, 15.1 + F − B × t) ÷ (1 + r)ᵗ。",
+    "以 13 亿元为情景买入市值，按三年、7% 年化、年消耗 2.36 亿元计算，所需净回款为 7.905559 亿元。5.2 亿元情景选择 SGOV，15 亿元面值情景选择 ZH。两项回款均为情景输入。",
+    "回放净值为当日复权收盘价除以入场价，再乘以一减单边建仓费率。最大回撤取净值除以截至当日最高净值再减一的最小值，初始净值为 1。四个窗口共享终点，只检验入场日敏感性。"
+  ],
+  "sources": {
+    "FIN": {
+      "name": "财报与交易公告",
+      "reference": "sources_zhihu.md",
+      "method": "摘录已披露的中期经营现金流、三季度财务项目与基金认购条款。页码沿用资料索引，披露日决定信息何时可用。",
+      "rights": "公司、交易所及监管网站公开信息。仅摘录数值并链接原件，未见原件再分发许可。",
+      "links": [
+        {
+          "title": "知乎 2026 年中期报告",
+          "url": "https://www.sec.gov/Archives/edgar/data/1835724/000110465926107213/tm2625359d1_ex99-3.pdf"
+        },
+        {
+          "title": "知乎 2026 年第三季度业绩公告，11 月 24 日",
+          "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1124/2026112400568.pdf"
+        },
+        {
+          "title": "基金认购交易通函，9 月 24 日",
+          "url": "https://www.sec.gov/Archives/edgar/data/1835724/000110465926110224/tm2626074d1_ex99-3.htm"
+        },
+        {
+          "title": "基金认购完成公告，10 月 21 日",
+          "url": "https://www.sec.gov/Archives/edgar/data/1835724/000110465926117840/tm2628073d1_ex99-1.htm"
+        },
+        {
+          "title": "基金投资 DeepSeek 公告，11 月 23 日",
+          "url": "https://www.hkexnews.hk/listedco/listconews/sehk/2026/1123/2026112301443_c.pdf"
+        },
+        {
+          "title": "知乎投资者关系常见问题，第 4、7 问",
+          "url": "https://ir.zhihu.com/en/investor-resources/"
+        },
+        {
+          "title": "知乎 2024 年第一季度业绩公告，注 4",
+          "url": "https://ir.zhihu.com/media/cqdcbymb/1q-2024.pdf"
+        },
+        {
+          "title": "截至 2026 年 11 月 30 日的证券变动月报表",
+          "url": "https://www.sec.gov/Archives/edgar/data/1835724/000110465926134960/tm2631367d1_ex99-5.htm"
+        },
+        {
+          "title": "知乎 2025 年 20-F 年报，风险因素",
+          "url": "https://www.sec.gov/Archives/edgar/data/1835724/000110465926044557/zh-20251231x20f.htm"
+        }
+      ]
+    },
+    "TEAM": {
+      "name": "小组情景假设",
+      "reference": "README.md",
+      "method": "源于小组《Quant_12.10 答疑》《数据决策》的假设与取整口径。",
+      "rights": "小组内部研究记录，未开放原文档共享权限。",
+      "links": []
+    },
+    "QUOTES": {
+      "name": "Stock Analysis 行情",
+      "reference": "README.md",
+      "method": "取三个历史行情页的共同交易日与美元复权收盘价，保留页面显示精度。分红后历史复权值可能变化。",
+      "rights": "公开网页可查。项目未提供整库再分发授权，原始行情仅供课程复核。",
+      "links": [
+        {
+          "title": "ZH",
+          "url": "https://stockanalysis.com/stocks/zh/history/"
+        },
+        {
+          "title": "KWEB",
+          "url": "https://stockanalysis.com/etf/kweb/history/"
+        },
+        {
+          "title": "SGOV",
+          "url": "https://stockanalysis.com/etf/sgov/history/"
+        }
+      ]
+    },
+    "POL": {
+      "name": "政策与技术证据",
+      "reference": "policy.md",
+      "method": "逐项摘录监管文件、企业公告和技术报告，保留事件日与文件日。",
+      "rights": "沿用公开文件的出处和定位，权利归各原权利人。未见统一开放许可。",
+      "links": [
+        {
+          "title": "美国《联邦公报》87 FR 62186，Summary 与 Dates",
+          "url": "https://www.govinfo.gov/content/pkg/FR-2022-10-13/pdf/2022-21658.pdf"
+        },
+        {
+          "title": "NVIDIA 表格 8-K，正文首段及签署日期",
+          "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000221/nvda-20231023.htm"
+        },
+        {
+          "title": "DeepSeek-V3 Technical Report，摘要，日期为初稿提交日",
+          "url": "https://arxiv.org/abs/2412.19437v1"
+        },
+        {
+          "title": "NVIDIA 表格 8-K，正文首段及签署日期",
+          "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000082/nvda-20250409.htm"
+        },
+        {
+          "title": "BIS 对华半导体出口许可审查政策公告，首段与申请条件",
+          "url": "https://www.bis.gov/press-release/department-commerce-revises-license-review-policy-semiconductors-exported-china"
+        },
+        {
+          "title": "BIS 远程访问规则问答，RIN 0694-AK50，第1至2页",
+          "url": "https://www.bis.gov/media/documents/faq-12.1.2026.pdf"
+        }
+      ]
+    },
+    "ETF": {
+      "name": "早期行业轮动存档",
+      "reference": "history/README.md",
+      "method": "由小组 2026-11-24 研究交接包的总收益、债券水平、成交额、公告规模加工。公开网页为核验入口，原始商业数据未随包提供。",
+      "rights": "研究用派生数据，无转授权声明。限小组与课程评审核对，不建议公开上传。",
+      "links": [
+        {
+          "title": "中证指数 H00300",
+          "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=H00300&startDate=20100101&endDate=20261123"
+        },
+        {
+          "title": "中债指数",
+          "url": "https://www.chinabond.com.cn/"
+        },
+        {
+          "title": "159650 基金资料概要",
+          "url": "https://static.cninfo.com.cn/finalpage/2025-06-26/1223981660.PDF"
+        },
+        {
+          "title": "天天基金净值示例",
+          "url": "https://fund.eastmoney.com/159997.html"
+        },
+        {
+          "title": "基金规模公告示例",
+          "url": "https://fund.eastmoney.com/gonggao/159997,AN202007201392940923.html"
+        },
+        {
+          "title": "搜狐场内成交示例",
+          "url": "https://q.stock.sohu.com/cn/159928/lshq.shtml"
+        }
+      ]
+    },
+    "MAIN": {
+      "name": "知乎情景与回放",
+      "reference": "analyze.py",
+      "method": "按原脚本公式计算。财务比较项中的上年同期成本 255288、收入 658929（千元）直接写在脚本内。",
+      "rights": "包中未附开放许可。对外使用须先核对输入数据授权。",
+      "links": []
+    },
+    "HIST": {
+      "name": "行业轮动复算",
+      "reference": "history/replay.py",
+      "method": "按时点资格与回看收益构建组合并分段统计，详见 history/README.md。",
+      "rights": "沿用原研究的课程复核范围。未提供独立再分发许可。",
+      "links": []
+    }
+  },
+  "datasets": [
+    {
+      "path": "inputs.json",
+      "title": "估值输入",
+      "sources": [
+        "FIN",
+        "TEAM"
+      ],
+      "inputs": [],
+      "period": "2026 年上半年、第三季度及 11—12 月情景",
+      "grain": "一个配置对象，点号表示嵌套字段",
+      "key": [],
+      "notes": "金额以人民币计。42.4 和 12.3 为取整值。扣足认缴额属于全额拨备假设，实际付款进度未获确认。",
+      "sha256": "7c9b10e9f7193e880e758e7a19a0a38c2e93a66ba63f8f4cfb5eff9fca6ee91c",
+      "bytes": 525,
+      "format": "JSON",
+      "encoding": "UTF-8",
+      "objects": 1,
+      "leaf_fields": 15,
+      "fields": [
+        {
+          "name": "cash",
+          "type": "number",
+          "unit": "亿元",
+          "description": "广义现金合计，含定期存款、短期投资和受限资金",
+          "value": 42.4
+        },
+        {
+          "name": "liabilities",
+          "type": "number",
+          "unit": "亿元",
+          "description": "合并负债总额",
+          "value": 12.3
+        },
+        {
+          "name": "commitment",
+          "type": "number",
+          "unit": "亿元",
+          "description": "基金现金认缴额",
+          "value": 15
+        },
+        {
+          "name": "price",
+          "type": "number",
+          "unit": "亿元",
+          "description": "案例假设买入市值，未用实际股价反推",
+          "value": 13
+        },
+        {
+          "name": "annual_burn",
+          "type": "number",
+          "unit": "亿元/年",
+          "description": "以半年经营净流出近似年化",
+          "value": 2.36
+        },
+        {
+          "name": "net_fund",
+          "type": "number",
+          "unit": "亿元",
+          "description": "假设扣费后净回款",
+          "value": 5.2
+        },
+        {
+          "name": "required_return",
+          "type": "number",
+          "unit": "小数",
+          "description": "机会成本年化门槛",
+          "value": 0.07
+        },
+        {
+          "name": "years",
+          "type": "number",
+          "unit": "年",
+          "description": "假设兑现期限",
+          "value": 3
+        },
+        {
+          "name": "entry_dates",
+          "type": "date[]",
+          "unit": "日",
+          "description": "四个回放入场日",
+          "value": [
+            "2026-11-25",
+            "2026-11-27",
+            "2026-12-01",
+            "2026-12-07"
+          ]
+        },
+        {
+          "name": "financials.mix",
+          "type": "integer[]",
+          "unit": "人民币千元",
+          "description": "依次为营销、付费内容及 IP 运营、其他收入",
+          "value": [
+            197977,
+            393541,
+            67091
+          ]
+        },
+        {
+          "name": "financials.cost",
+          "type": "number",
+          "unit": "人民币千元",
+          "description": "第三季度收入成本，按正数列示",
+          "value": 281829
+        },
+        {
+          "name": "financials.expenses",
+          "type": "number",
+          "unit": "人民币千元",
+          "description": "第三季度经营费用，按正数列示",
+          "value": 487752
+        },
+        {
+          "name": "financials.cash_parts",
+          "type": "integer[]",
+          "unit": "人民币千元",
+          "description": "依次为现金及等价物、流动与非流动定存、短期投资、受限资金",
+          "value": [
+            2713166,
+            582843,
+            110000,
+            825103,
+            9247
+          ]
+        },
+        {
+          "name": "financials.liability",
+          "type": "number",
+          "unit": "人民币千元",
+          "description": "9 月末合并负债",
+          "value": 1225239
+        },
+        {
+          "name": "financials.burn_H1",
+          "type": "number",
+          "unit": "人民币千元",
+          "description": "上半年经营现金净流出绝对值",
+          "value": 117835
+        }
+      ]
+    },
+    {
+      "path": "market.csv",
+      "title": "三只标的的复权收盘价",
+      "sources": [
+        "QUOTES"
+      ],
+      "inputs": [],
+      "period": "2026-11-17 至 2026-12-11",
+      "grain": "一个共同交易日",
+      "key": [
+        "date"
+      ],
+      "notes": "价格均为正，交易日严格递增。首个回放只使用其中 12 个收盘价。",
+      "sha256": "d981ddaa20647b91a337b3083bf01e95295ede34085bd1e926623e3376e736f9",
+      "bytes": 540,
+      "format": "CSV",
+      "encoding": "UTF-8",
+      "start_date": "2026-11-17",
+      "end_date": "2026-12-11",
+      "rows": 18,
+      "columns": 4,
+      "fields": [
+        {
+          "name": "date",
+          "type": "date",
+          "unit": "日",
+          "description": "交易日期",
+          "missing_count": 0,
+          "first": "2026-11-17",
+          "last": "2026-12-11"
+        },
+        {
+          "name": "ZH",
+          "type": "number",
+          "unit": "美元/ADS",
+          "description": "知乎美股",
+          "missing_count": 0
+        },
+        {
+          "name": "KWEB",
+          "type": "number",
+          "unit": "美元/份",
+          "description": "中概互联网 ETF",
+          "missing_count": 0
+        },
+        {
+          "name": "SGOV",
+          "type": "number",
+          "unit": "美元/份",
+          "description": "美国超短期国债 ETF",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "policy.csv",
+      "title": "政策事件与技术证据",
+      "sources": [
+        "POL"
+      ],
+      "inputs": [],
+      "period": "2022-10-07 至 2026-11-19，文件最晚至 2026-12-01",
+      "grain": "一条证据",
+      "key": [
+        "事件日期",
+        "原始出处URL"
+      ],
+      "notes": "该表用于追溯证据。政策冲击值由情景设定，未从六条事件拟合。",
+      "sha256": "81e504d02b28c3ceb32dae01a22463954bfb68a0710e12bca5ee0c2f48574254",
+      "bytes": 2567,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "start_date": "2022-10-07",
+      "end_date": "2026-11-19",
+      "rows": 6,
+      "columns": 8,
+      "fields": [
+        {
+          "name": "事件日期",
+          "type": "date",
+          "unit": "日",
+          "description": "发生、生效或首次提交日期",
+          "missing_count": 0,
+          "first": "2022-10-07",
+          "last": "2026-11-19"
+        },
+        {
+          "name": "来源日期",
+          "type": "date",
+          "unit": "日",
+          "description": "采用文件的日期",
+          "missing_count": 0,
+          "first": "2022-10-13",
+          "last": "2026-12-01"
+        },
+        {
+          "name": "证据性质",
+          "type": "string",
+          "unit": "—",
+          "description": "文件或证据类别",
+          "missing_count": 0
+        },
+        {
+          "name": "方向",
+          "type": "string",
+          "unit": "—",
+          "description": "影响方向的文字概括",
+          "missing_count": 0
+        },
+        {
+          "name": "可核事实",
+          "type": "string",
+          "unit": "—",
+          "description": "从材料中摘录的事实",
+          "missing_count": 0
+        },
+        {
+          "name": "适用限制",
+          "type": "string",
+          "unit": "—",
+          "description": "可支持的推断范围",
+          "missing_count": 0
+        },
+        {
+          "name": "来源与定位",
+          "type": "string",
+          "unit": "—",
+          "description": "文件名、页码或段落",
+          "missing_count": 0
+        },
+        {
+          "name": "原始出处URL",
+          "type": "uri",
+          "unit": "—",
+          "description": "原文链接",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "results/accounts.csv",
+      "title": "财报拆解",
+      "sources": [
+        "FIN",
+        "TEAM",
+        "MAIN"
+      ],
+      "inputs": [
+        "inputs.json"
+      ],
+      "period": "2026 年上半年及第三季度，含 2025 年同期比较",
+      "grain": "一个财务指标",
+      "key": [
+        "项目"
+      ],
+      "notes": "经营平衡收入假设毛利率和经营费用不变。精确口径现值使用未取整的财报数。",
+      "sha256": "e8688badef08d366f186b38b39554bce64df79e31a292d17db1c1998464057a7",
+      "bytes": 459,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "rows": 11,
+      "columns": 3,
+      "fields": [
+        {
+          "name": "项目",
+          "type": "string",
+          "unit": "—",
+          "description": "财务指标名",
+          "missing_count": 0
+        },
+        {
+          "name": "数值",
+          "type": "number",
+          "unit": "按单位列",
+          "description": "原表千元数除以 100000 换算为亿元，比例保留小数",
+          "missing_count": 0
+        },
+        {
+          "name": "单位",
+          "type": "string",
+          "unit": "—",
+          "description": "亿元或比率",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "results/summary.csv",
+      "title": "估值与回款门槛",
+      "sources": [
+        "FIN",
+        "TEAM",
+        "MAIN"
+      ],
+      "inputs": [
+        "inputs.json"
+      ],
+      "period": "2026 年案例，期限相对估值日计算",
+      "grain": "一个估值指标",
+      "key": [
+        "项目"
+      ],
+      "notes": "三年和七年对应不同退出期。停止消耗后等到三年兑现的最迟时点，假定其余时间没有新增收益。",
+      "sha256": "068aa068ab0f489d33ba1c350cc93fe91b035a4da355ac19862dec4b6ae6b3bf",
+      "bytes": 453,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "rows": 13,
+      "columns": 2,
+      "fields": [
+        {
+          "name": "项目",
+          "type": "string",
+          "unit": "—",
+          "description": "指标名，单位见指标表",
+          "missing_count": 0
+        },
+        {
+          "name": "数值",
+          "type": "number",
+          "unit": "依项目",
+          "description": "年限、金额或比率",
+          "missing_count": 0
+        }
+      ],
+      "measure_units": {
+        "交点_年": "年",
+        "零要求回本_年": "年",
+        "三年终值": "亿元",
+        "三年替代终值": "亿元",
+        "最高市值": "亿元",
+        "每元净现值": "小数",
+        "达到目标所需净回款": "亿元",
+        "最高年消耗": "亿元/年",
+        "回款暴露比_折现": "小数",
+        "七年最低净回款": "亿元",
+        "七年最高市值": "亿元",
+        "七年按面值回款的最高市值": "亿元",
+        "停止消耗且等到三年兑现的最迟时点": "年"
+      }
+    },
+    {
+      "path": "results/cases.csv",
+      "title": "退出情景",
+      "sources": [
+        "FIN",
+        "TEAM",
+        "MAIN"
+      ],
+      "inputs": [
+        "inputs.json"
+      ],
+      "period": "1、2、3、4、5、7 年",
+      "grain": "一个期限与净回款组合",
+      "key": [
+        "兑现年",
+        "基金净回款_亿元"
+      ],
+      "notes": "每个期限分别测试七种回款水平。",
+      "sha256": "c2e47721d0590e8146466d016b6ad661353e0921a0e81a264ed23ce4fc1c86a7",
+      "bytes": 3160,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "rows": 42,
+      "columns": 10,
+      "fields": [
+        {
+          "name": "兑现年",
+          "type": "number",
+          "unit": "年",
+          "description": "退出时点",
+          "missing_count": 0
+        },
+        {
+          "name": "基金净回款_亿元",
+          "type": "number",
+          "unit": "亿元",
+          "description": "扣费后净回款",
+          "missing_count": 0
+        },
+        {
+          "name": "年消耗_亿元",
+          "type": "number",
+          "unit": "亿元/年",
+          "description": "每年现金消耗",
+          "missing_count": 0
+        },
+        {
+          "name": "目标年化",
+          "type": "number",
+          "unit": "小数",
+          "description": "最低年化回报率",
+          "missing_count": 0
+        },
+        {
+          "name": "期末资产_亿元",
+          "type": "number",
+          "unit": "亿元",
+          "description": "到期剩余资产，下限为零",
+          "missing_count": 0
+        },
+        {
+          "name": "替代终值_亿元",
+          "type": "number",
+          "unit": "亿元",
+          "description": "本金按目标年化复利计算的终值",
+          "missing_count": 0
+        },
+        {
+          "name": "最高买入市值_亿元",
+          "type": "number",
+          "unit": "亿元",
+          "description": "期末资产折回估值日",
+          "missing_count": 0
+        },
+        {
+          "name": "每元净现值",
+          "type": "number",
+          "unit": "小数",
+          "description": "最高买入市值除以假设买入市值后减一",
+          "missing_count": 0
+        },
+        {
+          "name": "追平年限",
+          "type": "number",
+          "unit": "年",
+          "description": "剩余资产与替代终值相等的时间",
+          "missing_count": 0
+        },
+        {
+          "name": "达到要求",
+          "type": "boolean",
+          "unit": "—",
+          "description": "最高买入市值是否达到假设买入市值",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "results/path.csv",
+      "title": "资产与机会成本轨迹",
+      "sources": [
+        "FIN",
+        "TEAM",
+        "MAIN"
+      ],
+      "inputs": [
+        "inputs.json"
+      ],
+      "period": "0 至 7 年，按月",
+      "grain": "一个相对月份",
+      "key": [
+        "年"
+      ],
+      "notes": "含起点和第 84 个月。最低回款小于零表示无需基金回款也可达到门槛。",
+      "sha256": "cd8f217763170d817c0b626de8076d7701c6a83cbb1e06ddeebfa7f59db0bc0c",
+      "bytes": 3906,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "rows": 85,
+      "columns": 5,
+      "fields": [
+        {
+          "name": "年",
+          "type": "number",
+          "unit": "年",
+          "description": "相对年数，月数除以 12",
+          "missing_count": 0
+        },
+        {
+          "name": "剩余资产",
+          "type": "number",
+          "unit": "亿元",
+          "description": "含假设回款的剩余资产",
+          "missing_count": 0
+        },
+        {
+          "name": "替代终值",
+          "type": "number",
+          "unit": "亿元",
+          "description": "目标年化下本金终值",
+          "missing_count": 0
+        },
+        {
+          "name": "本金",
+          "type": "number",
+          "unit": "亿元",
+          "description": "假设买入市值",
+          "missing_count": 0
+        },
+        {
+          "name": "最低回款",
+          "type": "number",
+          "unit": "亿元",
+          "description": "追平替代终值所需净回款，未截零",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "results/sensitivity.csv",
+      "title": "单变量敏感性",
+      "sources": [
+        "FIN",
+        "TEAM",
+        "MAIN"
+      ],
+      "inputs": [
+        "inputs.json"
+      ],
+      "period": "2026 年案例，期限相对估值日计算",
+      "grain": "一个变量与变动倍数组合",
+      "key": [
+        "变量",
+        "倍数"
+      ],
+      "notes": "每次仅调整年限、回款、消耗、年化中的一个参数。",
+      "sha256": "e0b995ca79a96fb7d0159511a1d5eb16850f29689a71a871a25b82156e383ed7",
+      "bytes": 1219,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "rows": 12,
+      "columns": 12,
+      "fields": [
+        {
+          "name": "变量",
+          "type": "string",
+          "unit": "—",
+          "description": "本次变动参数",
+          "missing_count": 0
+        },
+        {
+          "name": "倍数",
+          "type": "number",
+          "unit": "倍",
+          "description": "相对于原值的乘数",
+          "missing_count": 0
+        },
+        {
+          "name": "兑现年",
+          "type": "number",
+          "unit": "年",
+          "description": "退出时点",
+          "missing_count": 0
+        },
+        {
+          "name": "基金净回款_亿元",
+          "type": "number",
+          "unit": "亿元",
+          "description": "扣费后净回款",
+          "missing_count": 0
+        },
+        {
+          "name": "年消耗_亿元",
+          "type": "number",
+          "unit": "亿元/年",
+          "description": "每年现金消耗",
+          "missing_count": 0
+        },
+        {
+          "name": "目标年化",
+          "type": "number",
+          "unit": "小数",
+          "description": "最低年化回报率",
+          "missing_count": 0
+        },
+        {
+          "name": "期末资产_亿元",
+          "type": "number",
+          "unit": "亿元",
+          "description": "到期剩余资产，下限为零",
+          "missing_count": 0
+        },
+        {
+          "name": "替代终值_亿元",
+          "type": "number",
+          "unit": "亿元",
+          "description": "本金按目标年化复利计算的终值",
+          "missing_count": 0
+        },
+        {
+          "name": "最高买入市值_亿元",
+          "type": "number",
+          "unit": "亿元",
+          "description": "期末资产折回估值日",
+          "missing_count": 0
+        },
+        {
+          "name": "每元净现值",
+          "type": "number",
+          "unit": "小数",
+          "description": "最高买入市值除以假设买入市值后减一",
+          "missing_count": 0
+        },
+        {
+          "name": "追平年限",
+          "type": "number",
+          "unit": "年",
+          "description": "剩余资产与替代终值相等的时间",
+          "missing_count": 0
+        },
+        {
+          "name": "达到要求",
+          "type": "boolean",
+          "unit": "—",
+          "description": "最高买入市值是否达到假设买入市值",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "results/geopolitical.csv",
+      "title": "回款冲击敏感性",
+      "sources": [
+        "FIN",
+        "TEAM",
+        "MAIN"
+      ],
+      "inputs": [
+        "inputs.json"
+      ],
+      "period": "2026 年案例，期限相对估值日计算",
+      "grain": "一个受影响份额与冲击组合",
+      "key": [
+        "影响份额假设",
+        "回款冲击"
+      ],
+      "notes": "以 5.2 亿元为回款基准。受影响份额不等同于基金持股比例。",
+      "sha256": "8e21ec489d5f3e5a7ba0857b10681570c13d6a51fc002f1f9a84cf07537056cf",
+      "bytes": 1268,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "rows": 35,
+      "columns": 5,
+      "fields": [
+        {
+          "name": "影响份额假设",
+          "type": "number",
+          "unit": "小数",
+          "description": "对冲击敏感的回款份额",
+          "missing_count": 0
+        },
+        {
+          "name": "回款冲击",
+          "type": "number",
+          "unit": "小数",
+          "description": "敏感部分的相对变动，可正可负",
+          "missing_count": 0
+        },
+        {
+          "name": "总回款",
+          "type": "number",
+          "unit": "亿元",
+          "description": "冲击后的净回款",
+          "missing_count": 0
+        },
+        {
+          "name": "基准市值损益占比_现值",
+          "type": "number",
+          "unit": "小数",
+          "description": "相对无冲击情景的现值变化除以假设买入市值",
+          "missing_count": 0
+        },
+        {
+          "name": "最高买入市值",
+          "type": "number",
+          "unit": "亿元",
+          "description": "调整后期末资产折现值",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "results/factor_signal.csv",
+      "title": "情景回款与持有选择",
+      "sources": [
+        "FIN",
+        "TEAM",
+        "MAIN"
+      ],
+      "inputs": [
+        "inputs.json"
+      ],
+      "period": "2026 年案例，期限相对估值日计算",
+      "grain": "一个基准、受影响份额及冲击组合",
+      "key": [
+        "回款基准",
+        "受影响份额",
+        "政策冲击"
+      ],
+      "notes": "两个基准分别为认缴额和小组净回款假设。",
+      "sha256": "1e1c5438e6f6c0ca4267cd51fc171efd102f79511299f0abb74cf38607f0e09a",
+      "bytes": 2329,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "rows": 70,
+      "columns": 6,
+      "fields": [
+        {
+          "name": "回款基准",
+          "type": "number",
+          "unit": "亿元",
+          "description": "冲击前净回款",
+          "missing_count": 0
+        },
+        {
+          "name": "受影响份额",
+          "type": "number",
+          "unit": "小数",
+          "description": "对冲击敏感的回款份额",
+          "missing_count": 0
+        },
+        {
+          "name": "政策冲击",
+          "type": "number",
+          "unit": "小数",
+          "description": "敏感部分假设变动率",
+          "missing_count": 0
+        },
+        {
+          "name": "调整回款",
+          "type": "number",
+          "unit": "亿元",
+          "description": "回款基准乘以（1＋受影响份额×政策冲击）",
+          "missing_count": 0
+        },
+        {
+          "name": "现值",
+          "type": "number",
+          "unit": "亿元",
+          "description": "含调整回款的期末资产折现值",
+          "missing_count": 0
+        },
+        {
+          "name": "选择",
+          "type": "string",
+          "unit": "—",
+          "description": "现值达到假设市值取 ZH，低于则取 SGOV",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "results/replay.csv",
+      "title": "区间表现与费用",
+      "sources": [
+        "MAIN",
+        "QUOTES",
+        "FIN",
+        "TEAM"
+      ],
+      "inputs": [
+        "inputs.json",
+        "market.csv"
+      ],
+      "period": "2026-11-25 至 2026-12-11",
+      "grain": "一个入场日、费用与规则组合",
+      "key": [
+        "入场",
+        "单边建仓成本",
+        "规则"
+      ],
+      "notes": "四个重叠窗口，共同终点。只在入场时选择一次标的，单边费用扣一次，初始净值 1 纳入回撤。",
+      "sha256": "92db70ff2eb40879f0da60a4a3bb4641e7b21e56fbd03e0b346452e58c42b5fd",
+      "bytes": 5933,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "start_date": "2026-11-25",
+      "end_date": "2026-12-11",
+      "rows": 72,
+      "columns": 8,
+      "fields": [
+        {
+          "name": "入场",
+          "type": "date",
+          "unit": "日",
+          "description": "首个收盘价日期",
+          "missing_count": 0,
+          "first": "2026-11-25",
+          "last": "2026-12-07"
+        },
+        {
+          "name": "结束",
+          "type": "date",
+          "unit": "日",
+          "description": "最后收盘价日期",
+          "missing_count": 0,
+          "first": "2026-12-11",
+          "last": "2026-12-11"
+        },
+        {
+          "name": "收益观察数",
+          "type": "integer",
+          "unit": "交易日",
+          "description": "价格点数减一",
+          "missing_count": 0
+        },
+        {
+          "name": "单边建仓成本",
+          "type": "number",
+          "unit": "小数",
+          "description": "建仓时一次扣减的费率",
+          "missing_count": 0
+        },
+        {
+          "name": "规则",
+          "type": "string",
+          "unit": "—",
+          "description": "持有选择规则或比较基准",
+          "missing_count": 0
+        },
+        {
+          "name": "持有",
+          "type": "string",
+          "unit": "—",
+          "description": "实际模拟标的代码",
+          "missing_count": 0
+        },
+        {
+          "name": "收益",
+          "type": "number",
+          "unit": "小数",
+          "description": "期末净值减一，未年化",
+          "missing_count": 0
+        },
+        {
+          "name": "最大回撤",
+          "type": "number",
+          "unit": "小数",
+          "description": "相对历史最高净值的最大跌幅，非正数",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "results/replay_path.csv",
+      "title": "首个窗口净值",
+      "sources": [
+        "MAIN",
+        "QUOTES",
+        "FIN",
+        "TEAM"
+      ],
+      "inputs": [
+        "inputs.json",
+        "market.csv"
+      ],
+      "period": "2026-11-25 至 2026-12-11",
+      "grain": "一个交易日与规则组合",
+      "key": [
+        "日期",
+        "规则"
+      ],
+      "notes": "仅含零建仓费的首个窗口。多条规则可能选择同一标的。",
+      "sha256": "c7089c0353fae2ccf8392e5ea223f55a4b306fbea640de2ac3ef8df6f6b39350",
+      "bytes": 3863,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "start_date": "2026-11-25",
+      "end_date": "2026-12-11",
+      "rows": 72,
+      "columns": 4,
+      "fields": [
+        {
+          "name": "日期",
+          "type": "date",
+          "unit": "日",
+          "description": "交易日",
+          "missing_count": 0,
+          "first": "2026-11-25",
+          "last": "2026-12-11"
+        },
+        {
+          "name": "规则",
+          "type": "string",
+          "unit": "—",
+          "description": "回放规则或比较基准",
+          "missing_count": 0
+        },
+        {
+          "name": "标的",
+          "type": "string",
+          "unit": "—",
+          "description": "模拟标的代码",
+          "missing_count": 0
+        },
+        {
+          "name": "净值",
+          "type": "number",
+          "unit": "净值",
+          "description": "当日复权收盘价除以入场价",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "history/daily.csv",
+      "title": "行业 ETF 日收益和资格",
+      "sources": [
+        "ETF"
+      ],
+      "inputs": [],
+      "period": "2017-12-01 至 2026-11-23，含预热期",
+      "grain": "一个交易日",
+      "key": [
+        "date"
+      ],
+      "notes": "22 只 ETF 收益列的空白代表尚无历史，不应按零收益参与排名。资格要求公告规模至少 1 亿元，近 20 个交易日的日均成交额至少 1000 万元。",
+      "sha256": "7b8e0c92f94701ab6a32a539fe1d176150bea4d384c34e26640b5d5bdd8cad6a",
+      "bytes": 796580,
+      "format": "CSV",
+      "encoding": "UTF-8",
+      "start_date": "2017-12-01",
+      "end_date": "2026-11-23",
+      "rows": 2177,
+      "columns": 26,
+      "fields": [
+        {
+          "name": "date",
+          "type": "date",
+          "unit": "日",
+          "description": "交易日期",
+          "missing_count": 0,
+          "first": "2017-12-01",
+          "last": "2026-11-23"
+        },
+        {
+          "name": "eligible_mask",
+          "type": "hex",
+          "unit": "位图",
+          "description": "十六进制资格标记，最低位对应第 1 只 ETF，1 表示有资格",
+          "missing_count": 0
+        },
+        {
+          "name": "159997",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 1 只 ETF 日总收益，资格位为 0",
+          "missing_count": 558
+        },
+        {
+          "name": "512480",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 2 只 ETF 日总收益，资格位为 1",
+          "missing_count": 369
+        },
+        {
+          "name": "515880",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 3 只 ETF 日总收益，资格位为 2",
+          "missing_count": 431
+        },
+        {
+          "name": "515230",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 4 只 ETF 日总收益，资格位为 3",
+          "missing_count": 787
+        },
+        {
+          "name": "159819",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 5 只 ETF 日总收益，资格位为 4",
+          "missing_count": 685
+        },
+        {
+          "name": "562500",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 6 只 ETF 日总收益，资格位为 5",
+          "missing_count": 991
+        },
+        {
+          "name": "512660",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 7 只 ETF 日总收益，资格位为 6",
+          "missing_count": 0
+        },
+        {
+          "name": "560280",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 8 只 ETF 日总收益，资格位为 7",
+          "missing_count": 1433
+        },
+        {
+          "name": "516110",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 9 只 ETF 日总收益，资格位为 8",
+          "missing_count": 831
+        },
+        {
+          "name": "159667",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 10 只 ETF 日总收益，资格位为 9",
+          "missing_count": 1188
+        },
+        {
+          "name": "512800",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 11 只 ETF 日总收益，资格位为 10",
+          "missing_count": 0
+        },
+        {
+          "name": "512880",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 12 只 ETF 日总收益，资格位为 11",
+          "missing_count": 0
+        },
+        {
+          "name": "515220",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 13 只 ETF 日总收益，资格位为 12",
+          "missing_count": 544
+        },
+        {
+          "name": "512400",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 14 只 ETF 日总收益，资格位为 13",
+          "missing_count": 0
+        },
+        {
+          "name": "516020",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 15 只 ETF 日总收益，资格位为 14",
+          "missing_count": 791
+        },
+        {
+          "name": "515210",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 16 只 ETF 日总收益，资格位为 15",
+          "missing_count": 544
+        },
+        {
+          "name": "159611",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 17 只 ETF 日总收益，资格位为 16",
+          "missing_count": 997
+        },
+        {
+          "name": "512200",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 18 只 ETF 日总收益，资格位为 17",
+          "missing_count": 0
+        },
+        {
+          "name": "159928",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 19 只 ETF 日总收益，资格位为 18",
+          "missing_count": 0
+        },
+        {
+          "name": "159996",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 20 只 ETF 日总收益，资格位为 19",
+          "missing_count": 554
+        },
+        {
+          "name": "159938",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 21 只 ETF 日总收益，资格位为 20",
+          "missing_count": 0
+        },
+        {
+          "name": "512980",
+          "type": "number",
+          "unit": "小数",
+          "description": "第 22 只 ETF 日总收益，资格位为 21",
+          "missing_count": 43
+        },
+        {
+          "name": "defense",
+          "type": "number",
+          "unit": "小数",
+          "description": "防守资产日收益，159650 上市前使用 CBA11901 代理",
+          "missing_count": 0
+        },
+        {
+          "name": "CSI300",
+          "type": "number",
+          "unit": "小数",
+          "description": "沪深 300 全收益指数 H00300 日收益",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "history/metrics.csv",
+      "title": "行业轮动分段绩效",
+      "sources": [
+        "ETF",
+        "HIST"
+      ],
+      "inputs": [
+        "history/daily.csv"
+      ],
+      "period": "2020-01-02 至 2026-11-23，四个统计区间",
+      "grain": "一个区间与策略组合",
+      "key": [
+        "period",
+        "strategy"
+      ],
+      "notes": "train 为 2020—2024 年，test 为 2025 年起，all 合并两段，listed 自 2022-10-31 起。统计日以实际交易日为准。",
+      "sha256": "e7681eae58109919393afcb494c5809428475c936c197e6dde607a9710dd524f",
+      "bytes": 5272,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "start_date": "2020-01-02",
+      "end_date": "2026-11-23",
+      "rows": 56,
+      "columns": 9,
+      "fields": [
+        {
+          "name": "period",
+          "type": "string",
+          "unit": "—",
+          "description": "统计区间",
+          "missing_count": 0
+        },
+        {
+          "name": "strategy",
+          "type": "string",
+          "unit": "—",
+          "description": "回看天数与频率组合或基准。W、M、Q 为周、月、季。EW 为月等权。CSI300 为沪深 300 全收益",
+          "missing_count": 0
+        },
+        {
+          "name": "n_days",
+          "type": "integer",
+          "unit": "交易日",
+          "description": "纳入统计的交易日数",
+          "missing_count": 0
+        },
+        {
+          "name": "total_return",
+          "type": "number",
+          "unit": "小数",
+          "description": "累计收益率",
+          "missing_count": 0
+        },
+        {
+          "name": "cagr",
+          "type": "number",
+          "unit": "小数",
+          "description": "按实际经过天数和每年 365.25 天折算复合年化收益率",
+          "missing_count": 0
+        },
+        {
+          "name": "mdd",
+          "type": "number",
+          "unit": "小数",
+          "description": "最大回撤，按净值相对历史高点计",
+          "missing_count": 0
+        },
+        {
+          "name": "sharpe",
+          "type": "number",
+          "unit": "倍",
+          "description": "年化夏普比率，年无风险利率 2%，每年 252 个交易日",
+          "missing_count": 0
+        },
+        {
+          "name": "peak_date",
+          "type": "date",
+          "unit": "日",
+          "description": "最大回撤前的峰值日",
+          "missing_count": 0,
+          "first": "2021-02-10",
+          "last": "2026-06-30"
+        },
+        {
+          "name": "trough_date",
+          "type": "date",
+          "unit": "日",
+          "description": "最大回撤谷值日",
+          "missing_count": 0,
+          "first": "2022-12-20",
+          "last": "2026-11-23"
+        }
+      ]
+    },
+    {
+      "path": "history/curves.csv",
+      "title": "行业轮动净值",
+      "sources": [
+        "ETF",
+        "HIST"
+      ],
+      "inputs": [
+        "history/daily.csv"
+      ],
+      "period": "2019-12-31 至 2026-11-23，含两段起始锚点",
+      "grain": "一个区间与日期组合",
+      "key": [
+        "period",
+        "date"
+      ],
+      "notes": "两段各以净值 1 开始。2024-12-31 既是训练段终点，也是检验段起点，不能仅按日期去重。",
+      "sha256": "53f7bcb9954e1762463b49b033b3cccba911ca988573e5e512a1b77ab70b612e",
+      "bytes": 93149,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "start_date": "2019-12-31",
+      "end_date": "2026-11-23",
+      "rows": 1671,
+      "columns": 5,
+      "fields": [
+        {
+          "name": "period",
+          "type": "string",
+          "unit": "—",
+          "description": "train 训练段或 test 检验段",
+          "missing_count": 0
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "unit": "日",
+          "description": "交易日或起始锚点",
+          "missing_count": 0,
+          "first": "2019-12-31",
+          "last": "2026-11-23"
+        },
+        {
+          "name": "126_Q",
+          "type": "number",
+          "unit": "净值",
+          "description": "训练段选出的 126 日回看、按季调仓策略",
+          "missing_count": 0
+        },
+        {
+          "name": "CSI300",
+          "type": "number",
+          "unit": "净值",
+          "description": "沪深 300 全收益指数",
+          "missing_count": 0
+        },
+        {
+          "name": "EW",
+          "type": "number",
+          "unit": "净值",
+          "description": "候选池月等权",
+          "missing_count": 0
+        }
+      ]
+    },
+    {
+      "path": "history/sensitivity.csv",
+      "title": "行业轮动检验段压力测试",
+      "sources": [
+        "ETF",
+        "HIST"
+      ],
+      "inputs": [
+        "history/daily.csv"
+      ],
+      "period": "2025-01-02 至 2026-11-23",
+      "grain": "一个策略、费率、日期偏移和跳过天数组合",
+      "key": [
+        "strategy",
+        "bps_per_side",
+        "signal_shift",
+        "skip"
+      ],
+      "notes": "以训练期选定的 126_Q 为基准，分别改变费率、信号和执行日期、回看窗口终点。",
+      "sha256": "40b99399dc63e3ebbc0610bbb9e08b333e5344265a1980697e498e70fe34a659",
+      "bytes": 672,
+      "format": "CSV",
+      "encoding": "UTF-8 BOM",
+      "start_date": "2025-01-02",
+      "end_date": "2026-11-23",
+      "rows": 6,
+      "columns": 11,
+      "fields": [
+        {
+          "name": "strategy",
+          "type": "string",
+          "unit": "—",
+          "description": "被检验策略",
+          "missing_count": 0
+        },
+        {
+          "name": "bps_per_side",
+          "type": "integer",
+          "unit": "基点",
+          "description": "单边费率，10 基点为 0.10%",
+          "missing_count": 0
+        },
+        {
+          "name": "signal_shift",
+          "type": "integer",
+          "unit": "交易日",
+          "description": "信号与执行日偏移量，负值提前",
+          "missing_count": 0
+        },
+        {
+          "name": "skip",
+          "type": "integer",
+          "unit": "交易日",
+          "description": "回看窗口末端跳过的交易日数",
+          "missing_count": 0
+        },
+        {
+          "name": "n_days",
+          "type": "integer",
+          "unit": "交易日",
+          "description": "纳入统计的交易日数",
+          "missing_count": 0
+        },
+        {
+          "name": "total_return",
+          "type": "number",
+          "unit": "小数",
+          "description": "累计收益率",
+          "missing_count": 0
+        },
+        {
+          "name": "cagr",
+          "type": "number",
+          "unit": "小数",
+          "description": "按实际经过天数和每年 365.25 天折算复合年化收益率",
+          "missing_count": 0
+        },
+        {
+          "name": "mdd",
+          "type": "number",
+          "unit": "小数",
+          "description": "最大回撤，按净值相对历史高点计",
+          "missing_count": 0
+        },
+        {
+          "name": "sharpe",
+          "type": "number",
+          "unit": "倍",
+          "description": "年化夏普比率，年无风险利率 2%，每年 252 个交易日",
+          "missing_count": 0
+        },
+        {
+          "name": "peak_date",
+          "type": "date",
+          "unit": "日",
+          "description": "最大回撤前的峰值日",
+          "missing_count": 0,
+          "first": "2026-01-28",
+          "last": "2026-06-22"
+        },
+        {
+          "name": "trough_date",
+          "type": "date",
+          "unit": "日",
+          "description": "最大回撤谷值日",
+          "missing_count": 0,
+          "first": "2026-11-03",
+          "last": "2026-11-20"
+        }
+      ]
+    }
+  ],
+  "original_snapshot": {
+    "file": "Project3_Zhihu.zip",
+    "sha256": "5999dabeb9ce1616d1c3d5983da6b20eeda5726f6db75403b657ca881b56e4fa",
+    "files": [
+      {
+        "path": "AI_USAGE.md",
+        "bytes": 2433,
+        "sha256": "d8b81dec25ee63e96936da9652fa3eff79fa45012fd72c5212774e2c28e24b7e"
+      },
+      {
+        "path": "Project3_Zhihu.docx",
+        "bytes": 213789,
+        "sha256": "9a8ee654b8873487b2c4f29ea9e084bf49a27ee24e60afa6042cb59a0a9bcee4"
+      },
+      {
+        "path": "README.md",
+        "bytes": 3918,
+        "sha256": "d7b82dc264301d4c2709057314d998a385491a4860929f0904c67322039e10fe"
+      },
+      {
+        "path": "analyze.py",
+        "bytes": 5691,
+        "sha256": "85e5185da290085e0532a335008d19dfd59b285eccdebaf1dfdd8990d9a9dee9"
+      },
+      {
+        "path": "history/README.md",
+        "bytes": 5104,
+        "sha256": "49d5c011d504a011738cec8bc644b938b47241468b5979b819a09d53e7a9b5a6"
+      },
+      {
+        "path": "history/curves.csv",
+        "bytes": 93149,
+        "sha256": "53f7bcb9954e1762463b49b033b3cccba911ca988573e5e512a1b77ab70b612e"
+      },
+      {
+        "path": "history/daily.csv",
+        "bytes": 796580,
+        "sha256": "7b8e0c92f94701ab6a32a539fe1d176150bea4d384c34e26640b5d5bdd8cad6a"
+      },
+      {
+        "path": "history/metrics.csv",
+        "bytes": 5272,
+        "sha256": "e7681eae58109919393afcb494c5809428475c936c197e6dde607a9710dd524f"
+      },
+      {
+        "path": "history/prepare.py",
+        "bytes": 2277,
+        "sha256": "d2e928324aeadb150c66ca6ce7124aab433d254bb3dbabceb550bb9b2ff3be69"
+      },
+      {
+        "path": "history/replay.py",
+        "bytes": 5149,
+        "sha256": "bffbf235fb481e923ddb7b564a89fcb1419c307de2e15ee67c213fefa3b3f6c0"
+      },
+      {
+        "path": "history/sensitivity.csv",
+        "bytes": 672,
+        "sha256": "40b99399dc63e3ebbc0610bbb9e08b333e5344265a1980697e498e70fe34a659"
+      },
+      {
+        "path": "inputs.json",
+        "bytes": 525,
+        "sha256": "7c9b10e9f7193e880e758e7a19a0a38c2e93a66ba63f8f4cfb5eff9fca6ee91c"
+      },
+      {
+        "path": "market.csv",
+        "bytes": 540,
+        "sha256": "d981ddaa20647b91a337b3083bf01e95295ede34085bd1e926623e3376e736f9"
+      },
+      {
+        "path": "policy.csv",
+        "bytes": 2567,
+        "sha256": "81e504d02b28c3ceb32dae01a22463954bfb68a0710e12bca5ee0c2f48574254"
+      },
+      {
+        "path": "policy.md",
+        "bytes": 1651,
+        "sha256": "4e8f3a0bba7b4e701b537aac4a7bdd218b0f39f97299099e3ac992c62f777a00"
+      },
+      {
+        "path": "results/accounts.csv",
+        "bytes": 459,
+        "sha256": "e8688badef08d366f186b38b39554bce64df79e31a292d17db1c1998464057a7"
+      },
+      {
+        "path": "results/cases.csv",
+        "bytes": 3160,
+        "sha256": "c2e47721d0590e8146466d016b6ad661353e0921a0e81a264ed23ce4fc1c86a7"
+      },
+      {
+        "path": "results/factor_signal.csv",
+        "bytes": 2329,
+        "sha256": "1e1c5438e6f6c0ca4267cd51fc171efd102f79511299f0abb74cf38607f0e09a"
+      },
+      {
+        "path": "results/geopolitical.csv",
+        "bytes": 1268,
+        "sha256": "8e21ec489d5f3e5a7ba0857b10681570c13d6a51fc002f1f9a84cf07537056cf"
+      },
+      {
+        "path": "results/path.csv",
+        "bytes": 3906,
+        "sha256": "cd8f217763170d817c0b626de8076d7701c6a83cbb1e06ddeebfa7f59db0bc0c"
+      },
+      {
+        "path": "results/replay.csv",
+        "bytes": 5933,
+        "sha256": "92db70ff2eb40879f0da60a4a3bb4641e7b21e56fbd03e0b346452e58c42b5fd"
+      },
+      {
+        "path": "results/replay_path.csv",
+        "bytes": 3863,
+        "sha256": "c7089c0353fae2ccf8392e5ea223f55a4b306fbea640de2ac3ef8df6f6b39350"
+      },
+      {
+        "path": "results/sensitivity.csv",
+        "bytes": 1219,
+        "sha256": "e0b995ca79a96fb7d0159511a1d5eb16850f29689a71a871a25b82156e383ed7"
+      },
+      {
+        "path": "results/summary.csv",
+        "bytes": 453,
+        "sha256": "068aa068ab0f489d33ba1c350cc93fe91b035a4da355ac19862dec4b6ae6b3bf"
+      },
+      {
+        "path": "sources_zhihu.md",
+        "bytes": 7473,
+        "sha256": "ef3fcea29c3d93d5696c481d18cadb93384a2d1d4a4af8a54e12351feffdef46"
+      },
+      {
+        "path": "valuation.html",
+        "bytes": 16994,
+        "sha256": "8792470951187cb396a750ab4fb588a6322ba74e9bc9280435f55001de02743e"
+      },
+      {
+        "path": "valuation.xlsx",
+        "bytes": 8788,
+        "sha256": "47603c2cae772de1aa48ef5879c7452db2ae52fd8cb1dc6989b9b21a15b377c7"
+      }
+    ]
+  },
+  "original_project": "知乎的安全边际能维持多久？",
+  "published_derivatives": [
+    {
+      "path": "market_index.csv",
+      "title": "首日为 100 的复权价格指数",
+      "sources": [
+        "QUOTES"
+      ],
+      "inputs": [
+        "market.csv"
+      ],
+      "period": "2026-11-17 至 2026-12-11",
+      "grain": "一个共同交易日",
+      "key": [
+        "date"
+      ],
+      "notes": "2026-11-17 = 100，保留 12 位小数。各标的独立计算。",
+      "sha256": "e2ac6349a11a999c2dcefaa6221e402432d596e94fa9ec22c323fe7c0495938c",
+      "bytes": 1114,
+      "format": "CSV",
+      "encoding": "UTF-8",
+      "start_date": "2026-11-17",
+      "end_date": "2026-12-11",
+      "rows": 18,
+      "columns": 4,
+      "fields": [
+        {
+          "name": "date",
+          "type": "date",
+          "unit": "日",
+          "description": "交易日期",
+          "missing_count": 0,
+          "first": "2026-11-17",
+          "last": "2026-12-11"
+        },
+        {
+          "name": "ZH",
+          "type": "number",
+          "unit": "点",
+          "description": "ZH 复权价格指数，首日为 100",
+          "missing_count": 0
+        },
+        {
+          "name": "KWEB",
+          "type": "number",
+          "unit": "点",
+          "description": "KWEB 复权价格指数，首日为 100",
+          "missing_count": 0
+        },
+        {
+          "name": "SGOV",
+          "type": "number",
+          "unit": "点",
+          "description": "SGOV 复权价格指数，首日为 100",
+          "missing_count": 0
+        }
+      ]
+    }
+  ],
+  "local_only": [
+    "history/daily.csv",
+    "market.csv",
+    "Project3_Zhihu.docx"
+  ],
+  "public_result_lf_sha256": {
+    "results/accounts.csv": "15fd2155ff6927c58af8cea35b806853610f77f10317f8aa5ac373b339186b08",
+    "results/cases.csv": "39a8eb6691ee37593a81c26d93d05fd09678f2979b30cf963909eef2b6e02d80",
+    "results/factor_signal.csv": "e1ce9f2929df1547a7b2ea964fb7ed8bc14aac8b65df4c16c1a4e45b50ad069c",
+    "results/geopolitical.csv": "46533f9947d236d5633c87cda704cec414fb641a0e76c2b04fad520de77beeca",
+    "results/path.csv": "3a43044053651ef4079b7afec50702f189574e64cf18e08293ec7e5c62f86dbe",
+    "results/replay.csv": "692a30ea965a7edfe8df79325867bab4ae2c28c9e7b0e4518d081590f41c7bb3",
+    "results/replay_path.csv": "fa3b735e637e3e909907057435a9f43202bcf873feb7d486a2570c8ec524b5b6",
+    "results/sensitivity.csv": "86f2359a39929da7c5cb9f084ee4a1ec7b51d610e01f4e8fb721ffa8f0e82ca5",
+    "results/summary.csv": "a3e4f39dd052f282bc37a9d990b6e8ad7f9ce73ddd1a0d45945b7f89e0aad3a4"
+  }
+}
