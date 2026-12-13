@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+market.csv
+history/daily.csv
+*.docx
+*.zip
+*.log
+.DS_Store
+~$*
